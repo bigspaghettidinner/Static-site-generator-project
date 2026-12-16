@@ -1,7 +1,7 @@
 from enum import Enum
-from htmlnode import ParentNode, LeafNode
+from htmlnode import HTMLNode, ParentNode, LeafNode
 from inline_markdown import text_to_textnodes
-from textnode import text_node_to_html_node
+from textnode import TextNode, text_node_to_html_node
 
 class BlockType (Enum):
     PARAGRAPH = "paragraph"
@@ -55,13 +55,13 @@ def markdown_to_html_node(markdown):
     children = []
     for block in blocks:
         block_type = block_to_block_type(block)
-        if block_type == "paragraph":
+        if block_type == BlockType.PARAGRAPH:
             paragraph_text = block.replace("\n", " ")
             paragraph_children = text_to_children(paragraph_text)
             paragraph_node = ParentNode("p", paragraph_children)
             children.append(paragraph_node)
         
-        elif block_type == "heading":
+        elif block_type == BlockType.HEADING:
             level = None
  
             if block.startswith("###### "):
@@ -86,22 +86,25 @@ def markdown_to_html_node(markdown):
             heading_node = ParentNode(tag, heading_children)
             children.append(heading_node)
 
-        elif block_type == "code":
+        elif block_type == BlockType.CODE:
             code_text = block[4:-3]
             code_node = LeafNode("code", code_text)
             pre_parent = ParentNode("pre", [code_node])
             children.append(pre_parent)
 
-        elif block_type == "quote":
-            pass
+        elif block_type == BlockType.QUOTE:
+            quote = quote_to_html_node(block)
+            children.append(quote)
 
-def text_to_children(text: str) -> list[HTMLNode]:
-    text_nodes = text_to_textnodes(text)
-    children = []
-    for text_node in text_nodes:
-        html_node = text_node_to_html_node(text_node)
-        children.append(html_node)
-    return children
+        elif block_type == BlockType.ORDERED_LIST:
+            olist = olist_to_html_node(block)
+            children.append(olist)
+
+        elif block_type == BlockType.UNORDERED_LIST:
+            ulist = ulist_to_html_node(block)
+            children.append(ulist) 
+
+    return ParentNode("div", children, None)
 
 def paragraph_to_html_node(block: str) -> ParentNode:
     lines = block.split("\n")
@@ -162,9 +165,5 @@ def quote_to_html_node(block: str) -> ParentNode:
     content = " ".join(new_lines)
     children = text_to_children(content)
     return ParentNode("blockquote", children)             
-
-
-    document_node = ParentNode("div", children)
-    return document_node
 
         
